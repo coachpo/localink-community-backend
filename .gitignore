@@ -1,0 +1,13 @@
+# Ignore files and folders that are commonly unnecessary or generated
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.db
+*.sqlite3
+*.log
+*.pyc
+
+# Ignore system and hidden files
+.DS_Store
+Thumbs.db
