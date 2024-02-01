@@ -11,3 +11,5 @@ __pycache__/
 # Ignore system and hidden files
 .DS_Store
 Thumbs.db
+.idea/
+.vscode/
