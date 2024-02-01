@@ -4,12 +4,12 @@ from .marketplace_routes import MarketplaceItemsResource
 
 api = Api()
 
-api.add_resource(SignUpResource, "/signup")
-api.add_resource(LoginResource, "/login")
+api.add_resource(SignUpResource, "/users/signup")
+api.add_resource(LoginResource, "/users/login")
 api.add_resource(
     MarketplaceItemsResource,
-    "/marketplace-items",
-    "/marketplace-items/<string:item_id>",
+    "/items",
+    "/items/<string:item_id>",
 )
 
 
