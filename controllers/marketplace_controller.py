@@ -17,7 +17,7 @@ class MarketplaceController:
             marketplace_item = db.child("marketplace_items").child(item_id).get().val()
 
             if marketplace_item:
-                return {"marketplace_item": marketplace_item.val()}, 200
+                return {"marketplace_item": marketplace_item}, 200
             else:
                 return {"error": "404 Not Found"}, 404
         except Exception as e:
