@@ -7,20 +7,13 @@ class AuthController:
     @classmethod
     def register_email_password(self, data):
         try:
-            # Extract optional fields or use empty strings if not provided\
-            email = data["email"]
-            full_name = data["full_name"]
-            location_id = data.get("location_id", "")
-            profile_picture = data.get("profile_picture", "")
-
-            user = auth.create_user_with_email_and_password(email, data["password"])
+            user = auth.create_user_with_email_and_password(data["email"], data["password"])
 
             user_data = User(
-                user_id=user["localId"],
-                email=email,
-                full_name=full_name,
-                location_id=location_id,
-                profile_picture=profile_picture,
+                user_type=data["user_type"],
+                email=data["email"],
+                full_name=data["full_name"],
+                profile_picture=data.get("profile_picture", ""),
             ).model_dump()
 
             # Create a user profile in the Realtime Database
