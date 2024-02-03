@@ -1,7 +1,7 @@
 from utils import auth
 
 
-def is_logged_in(func):
+def login_required(func):
     def wrapper(*args, **kwargs):
         user = auth.current_user
 

@@ -1,12 +1,11 @@
 from pydantic import BaseModel
 from typing import List
+from utils import generate_timestamp
 
 
 class CommunityChannel(BaseModel):
-    ChannelID: str
-    ChannelName: str
-    Description: str
-    LocationID: str
-    CreatedBy: str
-    CreatedAt: str
-    Members: List[str]
+    title: str
+    description: str
+    members: List[str]
+    created_by: str
+    created_at: int = generate_timestamp()

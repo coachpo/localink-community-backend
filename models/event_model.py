@@ -1,11 +1,10 @@
 from pydantic import BaseModel
+from utils import generate_timestamp
 
 
 class Event(BaseModel):
-    EventID: str
-    Name: str
-    Description: str
-    LocationID: str
-    Date: str
-    CreatedBy: str
-    CreatedAt: str
+    name: str
+    description: str
+    date: str
+    created_by: str
+    created_at: int = generate_timestamp()

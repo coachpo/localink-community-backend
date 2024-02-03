@@ -1,11 +1,17 @@
 from pydantic import BaseModel, EmailStr
+from enum import IntEnum
+from typing import List
 from utils import generate_timestamp
 
+class UserType(IntEnum):
+    INDIVIDUAL = 1
+    BUSINESS = 2
 
 class User(BaseModel):
-    user_id: str
     email: EmailStr
+    user_type: UserType
     full_name: str
-    location_id: str = ""
-    profile_info: str = ""
+    profile_picture: str = ""
+    joined_channels: List[str] = []
     created_at: int = generate_timestamp()
+
