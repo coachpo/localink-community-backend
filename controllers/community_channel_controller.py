@@ -36,8 +36,12 @@ class CommunityChannelController:
     def join_channel(self, channel_id):
         try:
             # Get the user's joined channels' ids
-            if 'joined_channels' in auth.current_user:
-                channel_ids = auth.current_user["joined_channels"]
+            print(auth.current_user)
+            
+            user_data = db.child("users").child(auth.current_user["localId"]).get().val()
+
+            if 'joined_channels' in user_data.keys():
+                channel_ids = user_data["joined_channels"]
             else:
                 channel_ids = {}
 
