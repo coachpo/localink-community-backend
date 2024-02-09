@@ -10,14 +10,15 @@ class AuthController:
             user = auth.create_user_with_email_and_password(data["email"], data["password"])
 
             user_data = User(
-                user_type=data["user_type"],
-                email=data["email"],
-                full_name=data["full_name"],
-                profile_picture=data.get("profile_picture", ""),
+                user_type = data["user_type"],
+                email = data["email"],
+                full_name = data["full_name"],
+                profile_picture = data.get("profile_picture", "")
             ).model_dump()
 
             # Create a user profile in the Realtime Database
             db.child("users").child(user["localId"]).set(user_data)
+            db.child("users").child(user["localId"]).child("joined_channels").set(["hiuhiuh"])
 
             return (
                 {

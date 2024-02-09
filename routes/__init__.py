@@ -3,6 +3,7 @@ from flask_restful import Api
 from .auth_routes import SignUpResource, LoginResource
 from .location_routes import LocationResource
 from .item_routes import ItemResource, ItemsResource
+from .community_channel_routes import CommunityChannelResource, CommunityChannelsResource
 
 api = Api()
 
@@ -11,6 +12,8 @@ api.add_resource(LoginResource, '/users/login')
 api.add_resource(LocationResource, '/users/location')
 api.add_resource(ItemsResource, '/items')
 api.add_resource(ItemResource, '/items/<item_id>')
+api.add_resource(CommunityChannelsResource, '/community/channels')
+api.add_resource(CommunityChannelResource, '/community/channels/<channel_id>')
 
 def initialize_routes(app, url_prefix=None):
     if url_prefix:
