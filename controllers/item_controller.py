@@ -1,7 +1,7 @@
+import json
 from controllers import LocationController
 from models import Item
-from utils import db, auth
-
+from utils import db, auth, image_upload
 
 class ItemController:
     @classmethod
@@ -27,20 +27,34 @@ class ItemController:
     @classmethod
     def post_item(self, data):
         try:
-            # Create Location Document First
-            response, error = LocationController.create_location_document(data["location"])
+            # Access form data directly from the Flask request object
+            title = data.form.get("title")
+            item_type = data.form.get("item_type")
+            description = data.form.get("description")
+            location = data.form.get("location")
+            price = data.form.get("price")
+            images = data.files.getlist("images")
 
-            if error == 500:
-                return {"error": "Internal Server error"}, 500
+            # Perform validation checks
+            if not (title and item_type and description and location and images):
+                return {"error": "Missing required fields"}, 400
+
+            uploaded_images = image_upload(images)
+
+            # Create Location Document First
+            response, error = LocationController.create_location_document(json.loads(location))
+
+            if error != 201:
+                return {"error": str(e)}, 500
 
             # Create a new Item
             new_item = Item(
-                item_type = data["item_type"],
-                title = data["title"],
-                description = data["description"],
-                images = data.get("images", []),
+                item_type = item_type,
+                title = title,
+                description = description,
                 posted_by = auth.current_user["localId"],
-                price = data.get("price", 0)
+                price = price,
+                images = uploaded_images
             ).model_dump()
 
             # Push the new item to the Firebase Realtime Database

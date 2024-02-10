@@ -1,3 +1,4 @@
+from flask import request
 from flask_restful import Resource, reqparse
 from middlewares import login_required
 from controllers import ItemController
@@ -23,15 +24,6 @@ class ItemsResource(Resource):
         return ItemController.get_items(item_type)
 
     def post(self):
-        parser = reqparse.RequestParser()
-        parser.add_argument("title", type=str, required=True, help="Title is required")
-        parser.add_argument("item_type", type=int, required=True, help="Item type is required")
-        parser.add_argument("description", type=str, required=True, help="Description is required")
-        parser.add_argument("location", type=dict, required=True, help="Location is required")
-        parser.add_argument('price', type=int, required=False)
-        parser.add_argument('images', type=str, action='append', required=True, help='An image is required')
-        args = parser.parse_args()
-
-        response, status_code = ItemController.post_item(args)
+        response, status_code = ItemController.post_item(request)
 
         return response, status_code
