@@ -1,6 +1,8 @@
+import json
+
 from controllers import LocationController
 from models import Item
-from utils import db, auth
+from utils import db, auth, image_upload
 
 
 class ItemController:
@@ -27,31 +29,42 @@ class ItemController:
     @classmethod
     def post_item(self, data):
         try:
+            # Access form data directly from the Flask request object
+            title = data.form.get("title")
+            item_type = data.form.get("item_type")
+            description = data.form.get("description")
+            location = data.form.get("location")
+            price = data.form.get("price")
+            images = data.files.getlist("images")
+
+            # Perform validation checks
+            if not (title and item_type and description and location and images):
+                return {"error": "Missing required fields"}, 400
+
+            uploaded_images = image_upload(images)
+
             # Create Location Document First
-            response, error = LocationController.create_location_document(data["location"])
+            response, error = LocationController.create_location_document(json.loads(location))
 
-            if error == 500:
-                return {"error": "Internal Server error"}, 500
-
-            print(data)
+            if error != 201:
+                return {"error": str(e)}, 500
 
             # Create a new Item
             new_item = Item(
-                item_type=data["item_type"],
-                title=data["title"],
-                description=data["description"],
-                images=data.get("images", [""]),
-                location_id=response["location_id"],
+                item_type=item_type,
+                title=title,
+                description=description,
                 posted_by=auth.current_user["localId"],
-                price=data.get("price", 0)
+                price=price,
+                images=uploaded_images
             ).model_dump()
 
             # Push the new item to the Firebase Realtime Database
-            db.child("items").child(new_item["item_id"]).set(new_item)
+            db.child("items").child(response["location_id"]).set(new_item)
             # Return success response
             return {
                 "message": "Item posted successfully",
-                "item": new_item["item_id"],
+                "item": response["location_id"],
             }, 201
 
         except Exception as e:

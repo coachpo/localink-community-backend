@@ -13,12 +13,10 @@ class ItemType(IntEnum):
 
 
 class Item(BaseModel):
-    item_id: str = generate_uid()
     item_type: ItemType
     posted_by: str
     title: str
     description: str
     price: float = 0.0
-    location_id: str
     images: List[str] = []
     posted_at: int = generate_timestamp()
