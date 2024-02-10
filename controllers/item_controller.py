@@ -11,7 +11,7 @@ class ItemController:
             return {"items": items}, 200
         except Exception as e:
             return {"error": str(e)}, 500
-        
+
     @classmethod
     def get_item_details(self, item_id):
         try:
@@ -37,13 +37,13 @@ class ItemController:
 
             # Create a new Item
             new_item = Item(
-                item_type = data["item_type"],
-                title = data["title"],
-                description = data["description"],
-                images = data.get("images", [""]),
-                location_id = response["location_id"],
-                posted_by = auth.current_user["localId"],
-                price = data.get("price", 0)
+                item_type=data["item_type"],
+                title=data["title"],
+                description=data["description"],
+                images=data.get("images", [""]),
+                location_id=response["location_id"],
+                posted_by=auth.current_user["localId"],
+                price=data.get("price", 0)
             ).model_dump()
 
             # Push the new item to the Firebase Realtime Database

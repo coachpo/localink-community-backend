@@ -1,7 +1,9 @@
-import pyrebase
 import uuid
-from config import firebase_config
 from datetime import datetime
+
+import pyrebase
+
+from config import firebase_config
 
 
 def generate_uid():

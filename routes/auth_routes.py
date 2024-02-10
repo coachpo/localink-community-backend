@@ -1,4 +1,5 @@
 from flask_restful import Resource, reqparse
+
 from controllers import AuthController
 
 
@@ -7,7 +8,8 @@ class SignUpResource(Resource):
         # Sign up a new user
         parser = reqparse.RequestParser()
         parser.add_argument(
-            "user_type", type=int, required=True, choices=[1, 2], help='user_type is required. Use 1 for INDIVIDUAL, 2 for BUSINESS'
+            "user_type", type=int, required=True, choices=[1, 2],
+            help='user_type is required. Use 1 for INDIVIDUAL, 2 for BUSINESS'
         )
         parser.add_argument(
             "email", type=str, required=True, help="Email address is required"

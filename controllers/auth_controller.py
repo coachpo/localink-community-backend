@@ -1,6 +1,7 @@
 from flask import make_response, request
-from utils import auth, db
+
 from models import User
+from utils import auth, db
 
 
 class AuthController:

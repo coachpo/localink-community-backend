@@ -10,11 +10,11 @@ class LocationController:
             user_id = auth.current_user["localId"]
 
             location = Location(
-                city = data["city"],
-                zip_code = data["zip_code"],
-                country = data["country"],
-                latitude = data["latitude"],
-                longitude = data["longitude"]
+                city=data["city"],
+                zip_code=data["zip_code"],
+                country=data["country"],
+                latitude=data["latitude"],
+                longitude=data["longitude"]
             ).model_dump()
 
             # Update or set the location data in the Firebase Realtime Database
@@ -23,18 +23,18 @@ class LocationController:
             return {"message": "User location updated successfully"}, 200
         except Exception as e:
             return {"error": str(e)}, 500
-        
+
     @classmethod
     def create_location_document(cls, data):
         try:
             location_id = generate_uid()
 
             location = Location(
-                city = data["city"],
-                zip_code = data["zip_code"],
-                country = data["country"],
-                latitude = data["latitude"],
-                longitude =data["longitude"]
+                city=data["city"],
+                zip_code=data["zip_code"],
+                country=data["country"],
+                latitude=data["latitude"],
+                longitude=data["longitude"]
             ).model_dump()
 
             db.child("locations").child(location_id).set(location)

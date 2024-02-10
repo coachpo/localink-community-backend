@@ -1,4 +1,5 @@
 from pydantic import BaseModel
+
 from utils import generate_timestamp
 
 
