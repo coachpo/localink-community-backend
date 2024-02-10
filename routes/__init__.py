@@ -1,8 +1,9 @@
 from flask_restful import Api
 
 from .auth_routes import SignUpResource, LoginResource
-from .location_routes import LocationResource
+from .event_routes import EventResource, EventsResource
 from .item_routes import ItemResource, ItemsResource
+from .location_routes import LocationResource
 
 api = Api()
 
@@ -11,6 +12,10 @@ api.add_resource(LoginResource, '/users/login')
 api.add_resource(LocationResource, '/users/location')
 api.add_resource(ItemsResource, '/items')
 api.add_resource(ItemResource, '/items/<item_id>')
+api.add_resource(EventsResource, '/events')
+api.add_resource(EventResource, '/events/<event_id>')
+# api.add_resource(ItemsResource, '/notifications')
+
 
 def initialize_routes(app, url_prefix=None):
     if url_prefix:
