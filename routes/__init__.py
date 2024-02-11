@@ -1,10 +1,11 @@
 from flask_restful import Api
 
 from .auth_routes import SignUpResource, LoginResource
+from .community_channel_routes import CommunityChannelResource, CommunityChannelsResource
 from .event_routes import EventResource, EventsResource
 from .item_routes import ItemResource, ItemsResource
-from .community_channel_routes import CommunityChannelResource, CommunityChannelsResource
 from .location_routes import LocationResource
+from .notification_routes import NotificationResource, NotificationsResource
 
 api = Api()
 
@@ -17,7 +18,9 @@ api.add_resource(CommunityChannelsResource, '/community/channels')
 api.add_resource(CommunityChannelResource, '/community/channels/<channel_id>')
 api.add_resource(EventsResource, '/events')
 api.add_resource(EventResource, '/events/<event_id>')
-# api.add_resource(ItemsResource, '/notifications')
+api.add_resource(NotificationsResource, '/notifications')
+# don't need to get a single notification since '/notifications' will return all notifications
+# api.add_resource(NotificationResource, '/notifications/<notification_id>')
 
 
 def initialize_routes(app, url_prefix=None):
