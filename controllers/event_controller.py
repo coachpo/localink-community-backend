@@ -40,8 +40,6 @@ class EventController:
             event = Event(event_id=generate_uid(), name=data["name"], description=data["description"],
                           date=data["date"],
                           created_by=auth.current_user["localId"], created_at=generate_timestamp())
-            # print(hash(event))
-            print(event)
             new_event = event.model_dump()
 
             # Push the new item to the Firebase Realtime Database
@@ -54,4 +52,3 @@ class EventController:
 
         except Exception as e:
             return {"error": str(e)}, 500
-        pass
