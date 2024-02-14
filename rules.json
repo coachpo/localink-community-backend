@@ -1,0 +1,50 @@
+{
+  "rules": {
+    ".read": true,
+    ".write": true,
+    "items": {
+      ".indexOn": [
+        "item_type"
+      ]
+    },
+    "events": {
+      ".indexOn": [
+        "date"
+      ]
+    },
+    "notifications": {
+      ".indexOn": [
+        "id",
+        "user_id"
+      ]
+    },
+    "advertisements": {
+      ".indexOn": [
+        "id",
+        "start_date",
+        "end_date"
+      ]
+    },
+    "chats": {
+      ".indexOn": [
+        "chat_id",
+        "status"
+      ]
+    },
+    "user_chats": {
+      "$userId": {
+        ".indexOn": [
+          "chat_id",
+          "status"
+        ]
+      }
+    },
+    "chat_messages": {
+      "$chatId": {
+        ".indexOn": [
+          "timestamp"
+        ]
+      }
+    }
+  }
+}

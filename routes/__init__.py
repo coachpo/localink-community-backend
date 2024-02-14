@@ -2,6 +2,7 @@ from flask_restful import Api
 
 from .ad_routes import AdResource, AdsResource
 from .auth_routes import SignUpResource, LoginResource
+from .chat_routes import ChatResource, ChatsResource, ChatMessageResource
 from .community_channel_routes import CommunityChannelResource, CommunityChannelsResource
 from .event_routes import EventResource, EventsResource
 from .item_routes import ItemResource, ItemsResource
@@ -24,6 +25,11 @@ api.add_resource(NotificationsResource, '/notifications')
 # api.add_resource(NotificationResource, '/notifications/<notification_id>')
 api.add_resource(AdsResource, '/ads')
 api.add_resource(AdResource, '/ads/<ad_id>')
+# Chatroom
+api.add_resource(ChatsResource, '/chat')
+api.add_resource(ChatResource, '/chat/<chat_id>')
+# load latest 20 messages by default
+api.add_resource(ChatMessageResource, '/chat/<chat_id>/messages')
 
 
 def initialize_routes(app, url_prefix=None):
