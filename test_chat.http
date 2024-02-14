@@ -30,7 +30,7 @@ Content-Type: application/json
 }
 
 ### 3. get chat details
-GET http://localhost:5000/api/chat/46846af4-bde8-4a71-80f4-258fca5d37ea
+GET http://localhost:5000/api/chat/9b97544e-6551-4449-85d8-37a2a64f3fe5
 
 // Get chat room details that don't exist
 ###  1. User 1 logs in
@@ -85,7 +85,7 @@ PUT http://localhost:5000/api/chat/6ae81d99-48c3-4d16-8c68-f75f1393c886
 GET http://localhost:5000/api/chat
 
 ###  6. User 2 quit the chat room
-DELETE http://localhost:5000/api/chat/6ae81d99-48c3-4d16-8c68-f75f1393c886
+DELETE http://localhost:5000/api/chat/9b97544e-6551-4449-85d8-37a2a64f3fe5
 
 ###  7. User 2 get user all active chats
 GET http://localhost:5000/api/chat

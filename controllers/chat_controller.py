@@ -142,7 +142,7 @@ class ChatController:
         try:
             # check if the user is a participant in the chat room
             chat = db.child("user_chats").child(auth.current_user["localId"]).child(chat_id).get().val()
-            if not chat:
+            if not chat or chat["status"] != "active":
                 return {"error": "You are not a participant in this chat room"}, 400
 
             content = message_data["text"]
