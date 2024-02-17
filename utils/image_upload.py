@@ -1,3 +1,4 @@
+import uuid
 from utils import storage
 
 
@@ -7,8 +8,11 @@ def image_upload(images):
         download_urls = []
 
         for image_file in images:
-            # Upload each image to Firebase Storage
-            image_name = image_file.filename
+            # Generate random image name
+            file_extension = image_file.filename.split(".")[-1]
+            image_name = f"{uuid.uuid4()}.{file_extension}"
+
+            # Upload image to Firebase storage
             storage.child("images/" + image_name).put(image_file)
 
             # Get download URL

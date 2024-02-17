@@ -12,3 +12,4 @@ class CommunityChannel(BaseModel):
     members: List[str] = []
     created_by: str
     created_at: int = generate_timestamp()
+    geohash: str

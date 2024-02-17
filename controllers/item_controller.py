@@ -20,6 +20,10 @@ class ItemController:
             item = db.child("items").child(item_id).get().val()
 
             if item:
+                # Retrieve the location details of the item, and add it to the item object
+                location = LocationController.get_location_details(item_id)
+                item["location"] = location
+
                 return {"item": item}, 200
             else:
                 return {"error": "404 Not Found"}, 404

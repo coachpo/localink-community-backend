@@ -1,7 +1,6 @@
 from controllers import LocationController
 from models import Event
 from utils import db, auth
-from utils import generate_timestamp, generate_uid
 
 
 # template codes
@@ -21,6 +20,10 @@ class EventController:
         try:
             event = db.child("events").child(event_id).get().val()
             if event:
+                # Retrieve the location details of the item, and add it to the item object
+                location = LocationController.get_location_details(event_id)
+                event["location"] = location
+
                 return {"event": event}, 200
             else:
                 return {"error": "404 Not Found"}, 404
@@ -33,21 +36,24 @@ class EventController:
             # Create Location Document First
             response, error = LocationController.create_location_document(data["location"])
 
-            if error == 500:
-                return {"error": "Internal Server error"}, 500
+            if error != 201:
+                return {"error": str(e)}, 500
 
             # Create a new Event instance
-            event = Event(event_id=generate_uid(), name=data["name"], description=data["description"],
-                          date=data["date"],
-                          created_by=auth.current_user["localId"], created_at=generate_timestamp())
-            new_event = event.model_dump()
+            new_event = Event(
+                name=data["name"],
+                description=data["description"],
+                date=data["date"],
+                created_by=auth.current_user["localId"],
+                channel_id=data["channel_id"]
+            ).model_dump()
 
             # Push the new item to the Firebase Realtime Database
-            db.child("events").child(new_event["event_id"]).set(new_event)
+            db.child("events").child(response["location_id"]).set(new_event)
             # Return success response
             return {
                 "message": "Event posted successfully",
-                "item": new_event["event_id"],
+                "event": response["location_id"],
             }, 201
 
         except Exception as e:

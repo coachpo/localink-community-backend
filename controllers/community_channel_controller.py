@@ -1,5 +1,5 @@
 from controllers import LocationController
-from models import CommunityChannel
+from models import CommunityChannel, JoiningRequest, RequestStatus
 from utils import db, auth
 
 
@@ -13,16 +13,28 @@ class CommunityChannelController:
             if error == 500:
                 return {"error": "Internal Server error"}, 500
 
-            # Create a new Item
+            # Create a new channel document
             new_channel = CommunityChannel(
                 title = data["title"],
                 description = data["description"],
                 picture = data.get("picture", ""),
-                created_by = auth.current_user["localId"]
+                created_by = auth.current_user["localId"],
+                geohash = response["geohash"],
+                members = [auth.current_user["localId"]],
             ).model_dump()
 
-            # Push the new item to the Firebase Realtime Database
+            # Push the document to the database
             db.child("community_channels").child(response["location_id"]).set(new_channel)
+
+            # Add the channel to the user's joined channels
+            user_joined_channels = db.child("users").child(auth.current_user["localId"]).child("joined_channels").get().val()
+
+            if user_joined_channels:
+                user_joined_channels.append(response["location_id"])
+                db.child("users").child(auth.current_user["localId"]).child("joined_channels").set(user_joined_channels)
+            else:
+                db.child("users").child(auth.current_user["localId"]).child("joined_channels").set([response["location_id"]])
+
             # Return success response
             return {
                 "message": "Channel created successfully",
@@ -33,38 +45,16 @@ class CommunityChannelController:
             return {"error": str(e)}, 500
     
     @classmethod
-    def join_channel(self, channel_id):
-        try:
-            # Get the user's joined channels' ids
-            print(auth.current_user)
-            
-            user_data = db.child("users").child(auth.current_user["localId"]).get().val()
-
-            if 'joined_channels' in user_data.keys():
-                channel_ids = user_data["joined_channels"]
-            else:
-                channel_ids = {}
-
-            # Check if the user is already a member of the channel
-            if channel_id in channel_ids.keys():
-                return {"error": "User is already a member of this channel"}, 400
-
-            # Add the channel_id to the user's joined_channels
-            channel_ids[channel_id] = True
-
-            # Update the user's joined_channels
-            db.child("users").child(auth.current_user["localId"]).update({"joined_channels": channel_ids})
-            db.child("community_channels").child(channel_id).child("members").child(auth.current_user["localId"]).set(True)
-
-            return {"message": "User joined channel successfully"}, 200
-        except Exception as e:
-            return {"error": str(e)}, 500
-
-    @classmethod
-    def get_all_channels(self):
+    def get_nearby_channels(self):
         try:
             community_channels = db.child("community_channels").get().val()
-            return {"community_channels": community_channels}, 200
+
+            if community_channels:
+                return {"community_channels": community_channels}, 200
+
+            else:
+                return {"community_channels": []}, 404
+
         except Exception as e:
             return {"error": str(e)}, 500
         
@@ -86,13 +76,130 @@ class CommunityChannelController:
             return {"error": str(e)}, 500
         
     @classmethod
-    def get_channel_details(self, item_id):
+    def get_channel_details(self, channel_id):
         try:
-            channel_details = db.child("community_channels").child(item_id).get().val()
+            channel_details = db.child("community_channels").child(channel_id).get().val()
+
+            # Include members' details
+            members = channel_details["members"]
+
+            # Get the details of each member from the database
+            for i in range(len(members)):
+                user_details = db.child("users").child(members[i]).get().val()
+                members[i] = user_details
+
+            # Update the channel details with the members' details
+            channel_details["members"] = members
 
             if channel_details:
                 return {"channel": channel_details}, 200
             else:
                 return {"error": "404 Not Found"}, 404
+        except Exception as e:
+            return {"error": str(e)}, 500
+        
+    @classmethod
+    def request_to_join_channel(self, channel_id):
+        try:
+            # Check if the user is already a member of the channel
+            user_joined_channels = db.child("users").child(auth.current_user["localId"]).child("joined_channels").get().val()
+
+            if user_joined_channels and channel_id in user_joined_channels:
+                return {"error": "You are already a member of this channel"}, 400
+
+            # Check if the user has already sent a request to join the channel            
+            else:
+                # Create composite key to check if the user has already sent a request to join the channel
+                user_id = auth.current_user["localId"]
+                channel_user_id = f"{channel_id}:{user_id}"
+
+                joining_request = db.child("joining_requests").child(channel_user_id).get().val()
+
+                if joining_request:
+                    return {"error": "You have already sent a request to join this channel"}, 400
+            
+                else:
+                    # Create a new JoiningRequest document
+                    joining_request = JoiningRequest(
+                        user_id = auth.current_user["localId"],
+                        channel_id = channel_id
+                    ).model_dump()
+
+                    # Push the document to the database
+                    db.child("joining_requests").child(channel_user_id).set(joining_request)
+
+                    # Return success response
+                    return {
+                        "message": "Request sent successfully"
+                    }, 201
+
+        except Exception as e:
+            # Handle errors
+            return {"error": str(e)}, 500
+        
+    @classmethod
+    def get_joining_requests(self, channel_id):
+        try:
+            # If the current user has created the channel
+            channel_details = db.child("community_channels").child(channel_id).get().val()
+
+            # If the channel exists            
+            if channel_details:
+                if channel_details["created_by"] == auth.current_user["localId"]:
+                    # Get all the joining requests for the channel
+                    joining_requests = db.child("joining_requests").order_by_child('channel_id').equal_to(channel_id).get().val()
+                    
+                    return {"joining_requests": joining_requests}, 200
+                else:
+                    return {"error": "You are not authorized to view the joining requests"}, 403
+                
+            else:
+                return {"error": "Invalid Channel ID"}, 404
+                
+        except Exception as e:
+            return {"error": str(e)}, 500
+
+    @classmethod
+    def approve_request(self, request_id):
+        try:
+            joining_request = db.child("joining_requests").child(request_id).get().val()
+            
+            if joining_request:
+                user_id = joining_request["user_id"]
+                channel_id = joining_request["channel_id"]
+
+                user_joined_channels = db.child("users").child(user_id).child("joined_channels").get().val()
+                channel_details = db.child("community_channels").child(channel_id).get().val()
+
+                # If the current user has created the channel
+                if channel_details["created_by"] == auth.current_user["localId"]:
+                    # If the request is already approved
+                    if joining_request["request_status"] == RequestStatus.ACCEPTED:
+                        return {"error": "Request has already been approved"}, 400
+
+                    else:
+                        # Update the request status to "ACCEPTED"
+                        db.child("joining_requests").child(request_id).child("request_status").set(RequestStatus.ACCEPTED)
+
+                        # If the user has already joined some channels
+                        if user_joined_channels:
+                            user_joined_channels.append(channel_id)
+                            db.child("users").child(user_id).child("joined_channels").set(user_joined_channels)
+                        else:
+                            db.child("users").child(user_id).child("joined_channels").set([channel_id])
+
+                        # Add the user to the channel's 
+                        channel_members = channel_details["members"]
+                        channel_members.append(user_id)
+                        db.child("community_channels").child(channel_id).child("members").set(channel_members)
+
+                        return {"message": "Request approved successfully"}, 200
+                
+                else:
+                    return {"error": "You are not authorized to approve this request"}, 403
+            
+            else:
+                return {"error": "404 Not Found"}, 404
+        
         except Exception as e:
             return {"error": str(e)}, 500

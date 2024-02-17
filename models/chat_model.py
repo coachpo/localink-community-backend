@@ -11,3 +11,4 @@ class Chat(BaseModel):
     owner_id: str
     created_at: int
     updated_at: int
+    channel_id: str

@@ -2,6 +2,18 @@ from flask_restful import Resource, reqparse
 from middlewares import login_required
 from controllers import CommunityChannelController
 
+class JoiningRequestsResource(Resource):
+    method_decorators = [login_required]
+
+    def get(self, channel_id):
+        return CommunityChannelController.get_joining_requests(channel_id)   
+
+class JoiningRequestResource(Resource):
+    method_decorators = [login_required]
+
+    def put(self, request_id):
+        return CommunityChannelController.approve_request(request_id)
+
 class CommunityChannelResource(Resource):
     method_decorators = [login_required]
 
@@ -9,7 +21,7 @@ class CommunityChannelResource(Resource):
         return CommunityChannelController.get_channel_details(channel_id)
     
     def post(self, channel_id):
-        return CommunityChannelController.join_channel(channel_id)
+        return CommunityChannelController.request_to_join_channel(channel_id)
     
 class CommunityChannelsResource(Resource):
     method_decorators = [login_required]

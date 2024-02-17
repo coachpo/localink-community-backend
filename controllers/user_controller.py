@@ -1,0 +1,136 @@
+from flask import make_response, request
+
+from models import User, UserType
+from utils import auth, db, image_upload
+
+
+class UserController:
+    @classmethod
+    def register_email_password(self, data):
+        try:
+            # Access form data directly from the Flask request object
+            user_type = data.form.get("user_type") or UserType.INDIVIDUAL
+            first_name = data.form.get("first_name")
+            last_name = data.form.get("last_name")
+            email = data.form.get("email")
+            password = data.form.get("password")
+            profile_picture = data.files.getlist("profile_picture") 
+
+            # Perform validation checks
+            if not (first_name and last_name and email and password):
+                return {"error": "Missing required fields"}, 400
+            
+            # Create a user in the Firebase Authentication
+            user = auth.create_user_with_email_and_password(email, password)
+            
+            # If profile picture is attached, upload it to the storage bucket
+            if profile_picture:
+                profile_picture = image_upload(profile_picture)[0]
+            else:
+                profile_picture = ""
+
+            # Create a user document in the Realtime Database
+            user_data = User(
+                user_type = user_type,
+                first_name = first_name,
+                last_name = last_name,
+                email = email,
+                profile_picture = profile_picture
+            ).model_dump()
+
+            # Push the user data to the database
+            db.child("users").child(user["localId"]).set(user_data)
+
+            return (
+                {
+                    "message": "User registered successfully",
+                    "user_id": user["localId"],
+                },
+                201,
+            )
+        except Exception as e:
+            # Handle the case where the email is already registered
+            if "EMAIL_EXISTS" in str(e):
+                return {"error": "Email already exists!"}, 409
+            else:
+                # Handle other authentication errors
+                return {"error": f"Authentication error: {str(e)}"}, 400
+
+    @classmethod
+    def login_email_password(self, data):
+        try:
+            email = data["email"]
+            password = data["password"]
+
+            auth.sign_in_with_email_and_password(email, password)
+
+            # Set a cookie with the user's identifier
+            response = make_response({"message": "User Logged In Successfully"})
+            response.status_code = 200
+
+            return response
+
+        except Exception as e:
+            # Handle the case where the email is already registered
+            if "INVALID_LOGIN_CREDENTIALS" in str(e):
+                return {"error": "Email or password is invalid!"}, 409
+            else:
+                # Handle other authentication errors
+                return {"error": f"Authentication error: {str(e)}"}, 400
+
+    @classmethod
+    def login_google(cls):
+        try:
+            data = request.get_json()
+            id_token = data["idToken"]
+
+            user = auth.sign_in_with_oauth_token({"idToken": id_token})
+
+            user_data = db.child("users").child(user["localId"]).get().val()
+
+            return (
+                {"message": "Google Sign-In successful", "user": user_data},
+                200,
+            )
+        except Exception as e:
+            return {"error": str(e)}, 401
+        
+    @classmethod
+    def get_dashboard(self):
+        try:
+            # Dashboard logic here
+
+            # Dummy data
+            items = ["item1", "item2", "item3"]
+            community_channels = ["channel1", "channel2", "channel3"]
+            events = ["event1", "event2", "event3"]
+
+            dashboard_data = {
+                "items": items,
+                "community_channels": community_channels,
+                "events": events,
+            }
+
+            return {"dashboard_data": dashboard_data}, 200
+        except Exception as e:
+            return {"error": str(e)}, 500
+
+    @classmethod
+    def update_profile_picture(self, data):
+        try:
+            user_id = auth.current_user["localId"]
+            profile_picture = data.files.getlist("profile_picture")
+
+            # Perform validation checks
+            if not profile_picture:
+                return {"error": "Profile picture is required"}, 400
+
+            # Upload the new profile picture to the storage bucket
+            profile_picture = image_upload(profile_picture)[0]
+
+            # Update the user's profile picture in the Realtime Database
+            db.child("users").child(user_id).child("profile_picture").set(profile_picture)
+
+            return {"message": "Profile picture updated successfully"}, 200
+        except Exception as e:
+            return {"error": str(e)}, 500

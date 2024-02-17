@@ -5,11 +5,13 @@ certifi==2023.11.17
 charset-normalizer==3.3.2
 click==8.1.7
 dnspython==2.5.0
+docutils==0.20.1
 email-validator==2.1.0.post1
 firebase==4.0.1
 Flask==3.0.1
 Flask-RESTful==0.3.10
 gcloud==0.18.3
+geohash2==1.1
 googleapis-common-protos==1.62.0
 httplib2==0.22.0
 idna==3.6
