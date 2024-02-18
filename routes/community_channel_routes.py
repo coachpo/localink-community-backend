@@ -1,3 +1,4 @@
+from flask import request
 from flask_restful import Resource, reqparse
 from middlewares import login_required
 from controllers import CommunityChannelController
@@ -26,29 +27,18 @@ class CommunityChannelResource(Resource):
 class CommunityChannelsResource(Resource):
     method_decorators = [login_required]
 
-    # Define the parser as a class variable
     parser = reqparse.RequestParser()
-    parser.add_argument('is_member', type=bool, required=True, choices=[True, False], help='is_member is required. Use True for user channels, False for all channels')
+    parser.add_argument('is_member', type=bool, required=False, choices=[True, False], help='is_member is required. Use True for user channels, False for all channels')
 
     def get(self):
-        # Access the parser using the class variable
-        args = CommunityChannelResource.parser.parse_args()
-
+        args = CommunityChannelsResource.parser.parse_args()
         is_member = args.get('is_member')
 
         if is_member:
             return CommunityChannelController.get_joined_channels()
         else:
-            return CommunityChannelController.get_all_channels()
+            return CommunityChannelController.get_nearby_channels()
         
     def post(self):
-        parser = reqparse.RequestParser()
-        parser.add_argument("title", type=str, required=True, help="Title is required")
-        parser.add_argument("description", type=str, required=True, help="Description is required")
-        parser.add_argument("location", type=dict, required=True, help="Location is required")
-        parser.add_argument('picture', type=str, required=False)
-        args = parser.parse_args()
-
-        response, status_code = CommunityChannelController.create_channel(args)
-
+        response, status_code = CommunityChannelController.create_channel(request)
         return response, status_code

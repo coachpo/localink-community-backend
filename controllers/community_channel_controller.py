@@ -1,26 +1,45 @@
+import json
 from controllers import LocationController
 from models import CommunityChannel, JoiningRequest, RequestStatus
-from utils import db, auth
+from utils import db, auth, image_upload
 
 
 class CommunityChannelController:
     @classmethod
     def create_channel(self, data):
         try:
-            # Create Location Document First
-            response, error = LocationController.create_location_document(data["location"])
+            # Access form data directly from the Flask request object
+            title = data.form.get("title")
+            description = data.form.get("description")
+            picture = data.files.getlist("picture")
+            location = data.form.get("location")
+            user_id = auth.current_user["localId"]
+
+            # Perform validation checks
+            if not (title and description and location):
+                return {"error": "Missing required fields"}, 400
+            
+            # Create location document
+            response, error = LocationController.create_location_document(json.loads(location))
+
+
+            # If profile picture is attached, upload it to the storage bucket
+            if picture:
+                picture = image_upload(picture)[0]
+            else:
+                picture = ""
 
             if error == 500:
                 return {"error": "Internal Server error"}, 500
 
             # Create a new channel document
             new_channel = CommunityChannel(
-                title = data["title"],
-                description = data["description"],
-                picture = data.get("picture", ""),
-                created_by = auth.current_user["localId"],
+                title = title,
+                description = description,
+                picture = picture,
+                created_by = user_id,
                 geohash = response["geohash"],
-                members = [auth.current_user["localId"]],
+                members = [user_id],
             ).model_dump()
 
             # Push the document to the database
@@ -47,8 +66,7 @@ class CommunityChannelController:
     @classmethod
     def get_nearby_channels(self):
         try:
-            community_channels = db.child("community_channels").get().val()
-
+            community_channels = db.child("community_channels").order_by_child("status").equal_to(True).get().val()
             if community_channels:
                 return {"community_channels": community_channels}, 200
 
@@ -64,12 +82,14 @@ class CommunityChannelController:
             joined_channels = []
             # Get the user's joined channels' ids
             if 'joined_channels' in auth.current_user:
-                channel_ids = auth.current_user["joined_channels"]
+                channel_ids = db.child("users").child(auth.current_user["localId"]).child("joined_channels").get().val()
 
                 # Loop through the channel_ids and get the channel details
                 for channel_id in channel_ids:
                     channel = db.child("community_channels").child(channel_id).get().val()
-                    joined_channels.append(channel)
+                    # If the channel exists and is active
+                    if channel["status"]:
+                        joined_channels.append(channel)
 
             return {"joined_channels": joined_channels}, 200
         except Exception as e:

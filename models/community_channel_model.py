@@ -13,3 +13,4 @@ class CommunityChannel(BaseModel):
     created_by: str
     created_at: int = generate_timestamp()
     geohash: str
+    status: bool = False

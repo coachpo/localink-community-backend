@@ -21,9 +21,7 @@ class ItemsResource(Resource):
                         help='item_type is required. Use 1 for MARKETPLACE, 2 for GIVEAWAY, 3 for LOST_AND_FOUND')
 
     def get(self):
-        # Access the parser using the class variable
         args = ItemsResource.parser.parse_args()
-
         item_type = args.get('item_type')
         return ItemController.get_items(item_type)
 

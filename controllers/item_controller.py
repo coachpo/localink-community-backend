@@ -40,9 +40,10 @@ class ItemController:
             location = data.form.get("location")
             price = data.form.get("price")
             images = data.files.getlist("images")
+            channel_id = data.form.get("channel_id")
 
             # Perform validation checks
-            if not (title and item_type and description and location and images):
+            if not (title and item_type and description and location and images and channel_id):
                 return {"error": "Missing required fields"}, 400
 
             uploaded_images = image_upload(images)
@@ -60,7 +61,8 @@ class ItemController:
                 description=description,
                 posted_by=auth.current_user["localId"],
                 price=price,
-                images=uploaded_images
+                images=uploaded_images,
+                channel_id=channel_id,
             ).model_dump()
 
             # Push the new item to the Firebase Realtime Database
