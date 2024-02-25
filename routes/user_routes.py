@@ -31,6 +31,20 @@ class LoginResource(Resource):
 
         return response
 
+class GoogleLoginResource(Resource):
+    def post(self):
+        try:
+            data = request.get_json()
+            id_token = data["idToken"]
+
+            # Authenticate user with Google OAuth token using UserController method
+            response, status_code = UserController.login_google(id_token)
+
+            return response, status_code
+
+        except Exception as e:
+            return {"error": str(e)}, 500
+
 class DashboardResource(Resource):
     method_decorators = [login_required]
 

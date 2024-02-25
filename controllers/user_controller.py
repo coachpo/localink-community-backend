@@ -1,8 +1,8 @@
+from collections import OrderedDict
 from flask import make_response, request
 
 from models import User, UserType
-from utils import auth, db, image_upload
-
+from utils import auth, db, image_upload, is_within_range
 
 class UserController:
     @classmethod
@@ -79,19 +79,33 @@ class UserController:
                 return {"error": f"Authentication error: {str(e)}"}, 400
 
     @classmethod
-    def login_google(cls):
+    def login_google(cls, data):
         try:
             data = request.get_json()
             id_token = data["idToken"]
 
+            # Authenticate user with Google OAuth token
             user = auth.sign_in_with_oauth_token({"idToken": id_token})
 
-            user_data = db.child("users").child(user["localId"]).get().val()
+            # Check if the user already exists in the database
+            user_ref = db.child("users").child(user["localId"])
+            user_data = user_ref.get().val()
+            
+            if not user_data:
+                # If the user does not exist, create a new user document
+                user = User(
+                    user_type=UserType.GOOGLE,
+                    email=user["email"],
+                    first_name=user.get("firstName", ""),
+                    last_name=user.get("lastName", ""),
+                    profile_picture=user.get("photoUrl", ""),
+                    # Add additional user data as needed
+                )
+                user_ref.set(user.model_dump())
 
-            return (
-                {"message": "Google Sign-In successful", "user": user_data},
-                200,
-            )
+            # Return success response
+            return {"message": "Google Sign-In successful", "user": user_data}, 200
+
         except Exception as e:
             return {"error": str(e)}, 401
         
@@ -99,15 +113,27 @@ class UserController:
     def get_dashboard(self):
         try:
             # Dashboard logic here
+            user_id = auth.current_user["localId"]
 
-            # Dummy data
-            items = ["item1", "item2", "item3"]
-            community_channels = ["channel1", "channel2", "channel3"]
-            events = ["event1", "event2", "event3"]
+            user_joined_channels = db.child('users').child(user_id).child('joined_channels').get().val()
+
+            channels = OrderedDict()
+            items = OrderedDict()
+            events = OrderedDict()
+
+            # Filter joined community channels
+            for channel_id in user_joined_channels:
+                channel_details = db.child('community_channels').child(channel_id).get().val()
+                channel_items = db.child('items').order_by_child('channel_id').equal_to(channel_id).get().val()
+                channel_events = db.child('events').order_by_child('channel_id').equal_to(channel_id).get().val()
+                items.update(channel_items)
+                events.update(channel_events)
+                channels[channel_id] = channel_details
+            
 
             dashboard_data = {
+                "community_channels": channels,
                 "items": items,
-                "community_channels": community_channels,
                 "events": events,
             }
 

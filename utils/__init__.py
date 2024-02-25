@@ -1,8 +1,10 @@
 import uuid
 from datetime import datetime
-from math import radians, cos, sin, asin, sqrt
 from .firebase_utils import db, auth, storage
 from .image_upload import image_upload
+from math import radians, cos, sin, asin, sqrt
+from .distance_calculator import is_within_range
+
 
 
 def generate_uid():

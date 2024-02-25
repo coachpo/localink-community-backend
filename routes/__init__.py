@@ -1,7 +1,7 @@
 from flask_restful import Api
 
 from .ad_routes import AdResource, AdsResource
-from .user_routes import SignUpResource, LoginResource, DashboardResource, UserResource
+from .user_routes import GoogleLoginResource, SignUpResource, LoginResource, DashboardResource, UserResource
 from .chat_routes import ChatResource, ChatsResource, ChatMessageResource
 from .community_channel_routes import CommunityChannelResource, CommunityChannelsResource, JoiningRequestResource, JoiningRequestsResource
 from .event_routes import EventResource, EventsResource
@@ -13,6 +13,7 @@ api = Api()
 
 api.add_resource(SignUpResource, '/users/signup')
 api.add_resource(LoginResource, '/users/login')
+# api.add_resource(GoogleLoginResource, '/users/login/google')
 api.add_resource(LocationResource, '/users/location')
 api.add_resource(DashboardResource, '/users/dashboard')
 api.add_resource(UserResource, '/users/profile')

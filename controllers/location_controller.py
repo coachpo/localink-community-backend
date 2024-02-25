@@ -20,7 +20,7 @@ class LocationController:
             # Update or set the location data in the Firebase Realtime Database
             db.child("locations").child(user_id).set(location)
             
-            geohash = geohash2.encode(data["latitude"], data["longitude"], precision=9)
+            geohash = geohash2.encode(data["latitude"], data["longitude"], precision=6)
             db.child("users").child(user_id).child("geohash").set(geohash)
 
             return {"message": "User location updated successfully"}, 200
@@ -38,7 +38,7 @@ class LocationController:
             location_id = generate_uid()
 
             # Generate geohash
-            geohash = geohash2.encode(data["latitude"], data["longitude"], precision=9)
+            geohash = geohash2.encode(data["latitude"], data["longitude"], precision=6)
 
             location = Location(
                 city=data["city"],

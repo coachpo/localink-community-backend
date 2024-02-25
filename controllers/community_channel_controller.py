@@ -1,7 +1,8 @@
+from collections import OrderedDict
 import json
 from controllers import LocationController
 from models import CommunityChannel, JoiningRequest, RequestStatus
-from utils import db, auth, image_upload
+from utils import db, auth, image_upload, is_within_range
 
 
 class CommunityChannelController:
@@ -67,11 +68,16 @@ class CommunityChannelController:
     def get_nearby_channels(self):
         try:
             community_channels = db.child("community_channels").order_by_child("status").equal_to(True).get().val()
-            if community_channels:
-                return {"community_channels": community_channels}, 200
+            user_geohash = db.child("users").child(auth.current_user["localId"]).child("geohash").get().val()
+            nearby_channels = OrderedDict()
 
-            else:
-                return {"community_channels": []}, 404
+            for channel_id, channel_details in community_channels.items():
+                channel_geohash = channel_details['geohash']
+                
+                if is_within_range(user_geohash, channel_geohash):
+                    nearby_channels[channel_id] = channel_details
+
+            return {"nearby_channels": nearby_channels}, 200
 
         except Exception as e:
             return {"error": str(e)}, 500
