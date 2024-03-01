@@ -106,10 +106,27 @@ class CommunityChannelController:
         try:
             channel_details = db.child("community_channels").child(channel_id).get().val()
 
-            if channel_details:                
+            if channel_details:       
+                # check if current user is a member of that channel
+                user_id = auth.current_user["localId"]
+
+                if user_id in channel_details["members"]:
+                    channel_details["is_joined"] = True
+                else:
+                    channel_details["is_joined"] = False
+
                 # Include members count
                 channel_details["members"] = len(channel_details["members"])
-                return {"channel": channel_details}, 200
+                
+                # Include associated events
+                events = db.child("events").order_by_child("channel_id").equal_to(channel_id).get().val()
+                channel_details["events"] = events
+
+                # Include associated items
+                items = db.child("items").order_by_child("channel_id").equal_to(channel_id).get().val()
+                channel_details["items"] = items
+
+                return {"channel_details": channel_details}, 200
             else:
                 return {"error": "404 Not Found"}, 404
         except Exception as e:
