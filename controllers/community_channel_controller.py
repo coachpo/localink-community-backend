@@ -237,3 +237,23 @@ class CommunityChannelController:
         
         except Exception as e:
             return {"error": str(e)}, 500
+        
+    @classmethod
+    def join_channel(self, channel_id):
+        # Check if the user is already a member of the channel
+        user_joined_channels = db.child("users").child(auth.current_user["localId"]).child("joined_channels").get().val()
+
+        if user_joined_channels and channel_id in user_joined_channels:
+            return {"error": "You are already a member of this channel"}, 400
+        
+        channel_details = db.child("community_channels").child(channel_id).get().val()
+
+        if channel_details:       
+            user_id = auth.current_user["localId"]
+            updated_members_list = channel_details["members"]
+            updated_members_list.append(user_id)
+            db.child("community_channels").child(channel_id).child("members").set(updated_members_list)
+
+            return {"You are now a member of this community!"}, 200
+
+        return {"error": "Invalid Channel ID"}, 400
