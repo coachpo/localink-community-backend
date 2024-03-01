@@ -22,7 +22,7 @@ class CommunityChannelResource(Resource):
         return CommunityChannelController.get_channel_details(channel_id)
     
     def post(self, channel_id):
-        return CommunityChannelController.request_to_join_channel(channel_id)
+        return CommunityChannelController.join_channel(channel_id)
     
 class CommunityChannelsResource(Resource):
     method_decorators = [login_required]
@@ -37,7 +37,7 @@ class CommunityChannelsResource(Resource):
         if is_member:
             return CommunityChannelController.get_joined_channels()
         else:
-            return CommunityChannelController.get_nearby_channels()
+            return CommunityChannelController.discover_channels()
         
     def post(self):
         response, status_code = CommunityChannelController.create_channel(request)

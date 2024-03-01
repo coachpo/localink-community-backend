@@ -64,8 +64,18 @@ class UserController:
 
             auth.sign_in_with_email_and_password(email, password)
 
-            # Set a cookie with the user's identifier
-            response = make_response({"message": "User Logged In Successfully"})
+            user_joined_channels = db.child("users").child(auth.current_user["localId"]).child("joined_channels").get().val()
+
+            if user_joined_channels and len(user_joined_channels) > 0:
+                has_joined_channels = True
+            else:
+                has_joined_channels = False
+
+            response = make_response({
+                "message": "User Logged In Successfully",
+                "has_joined_channels": has_joined_channels
+            })
+
             response.status_code = 200
 
             return response
@@ -124,15 +134,20 @@ class UserController:
             # Filter joined community channels
             for channel_id in user_joined_channels:
                 channel_details = db.child('community_channels').child(channel_id).get().val()
-                channel_items = db.child('items').order_by_child('channel_id').equal_to(channel_id).get().val()
-                channel_events = db.child('events').order_by_child('channel_id').equal_to(channel_id).get().val()
-                items.update(channel_items)
-                events.update(channel_events)
+                channel_details["members"] = len(channel_details["members"])
+
+                channel_items = db.child('items').order_by_child('channel_id').equal_to(channel_id).limit_to_first(5).get().val()
+                channel_events = db.child('events').order_by_child('channel_id').equal_to(channel_id).limit_to_first(5).get().val()
+
+                if channel_items:
+                    items.update(channel_items)
+                if channel_events:
+                    events.update(channel_events)
+
                 channels[channel_id] = channel_details
             
-
             dashboard_data = {
-                "community_channels": channels,
+                "channels": channels,
                 "items": items,
                 "events": events,
             }

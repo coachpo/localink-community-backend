@@ -16,7 +16,9 @@ def fetch_dashboard_data():
         # Iterate over each channel_id in the joined_channels
         for channel_id in joined_channels:
             # Fetch channel's title from the community_channels node
-            channel_name = db.child("community_channels").child(channel_id).get().val()["title"]
+            channel_details = db.child("community_channels").child(channel_id).get().val()
+            channel_details["members"] = len(channel_details["members"])
+            joined_channels[channel_id] = channel_details
 
             # Fetch items where the channel_id matches the current channel_id
             items = db.child("items").order_by_child("channel_id").equal_to(channel_id).limit_to_last(5).get()
@@ -24,7 +26,7 @@ def fetch_dashboard_data():
             for item in items.each():
                 # Add the channel_name to the item object
                 filtered_item = item.val()
-                filtered_item["channel_name"] = channel_name
+                filtered_item["channel_name"] = channel_details["title"]
                 filtered_items.append(filtered_item)
 
             # Fetch events where the channel_id matches the current channel_id
@@ -33,7 +35,7 @@ def fetch_dashboard_data():
             for event in events.each():
                 # Add the channel_name to the event object
                 filtered_event = event.val()
-                filtered_event["channel_name"] = channel_name
+                filtered_event["channel_name"] = channel_details["title"]
                 filtered_events.append(filtered_event)
 
     # Return the filtered items and events in reverse order based on created_at timestamp
@@ -45,9 +47,36 @@ def fetch_dashboard_data():
     filtered_events = filtered_events[:5]
 
     return {
+        "channels": joined_channels,
         "items": filtered_items,
         "events": filtered_events
     }
 
+def fetch_channel_details(channel_id):
+        channel_details = db.child("community_channels").child(channel_id).get().val()
 
-    
+        if channel_details:       
+            # check if current user is a member of that channel
+            user_id = auth.current_user["localId"]
+
+            if user_id in channel_details["members"]:
+                channel_details["has_joined"] = True
+            else:
+                channel_details["has_joined"] = False
+
+            # Include members count
+            channel_details["members"] = len(channel_details["members"])
+            
+            # Include associated events
+            events = db.child("events").order_by_child("channel_id").equal_to(channel_id).get().val()
+            channel_details["events"] = events
+
+            # Include associated items
+            items = db.child("items").order_by_child("channel_id").equal_to(channel_id).get().val()
+            channel_details["items"] = items
+
+        else:
+            channel_details = None
+
+        return channel_details
+

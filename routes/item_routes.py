@@ -20,6 +20,7 @@ class ItemsResource(Resource):
     parser.add_argument('item_type', type=int, required=True, choices=[1, 2, 3],
                         help='item_type is required. Use 1 for MARKETPLACE, 2 for GIVEAWAY, 3 for LOST_AND_FOUND')
 
+
     def get(self):
         args = ItemsResource.parser.parse_args()
         item_type = args.get('item_type')

@@ -4,7 +4,7 @@ from .firebase_utils import db, auth, storage
 from .image_upload import image_upload
 from math import radians, cos, sin, asin, sqrt
 from .distance_calculator import is_within_range
-
+from .dashboard_helper import fetch_channel_details
 
 
 def generate_uid():
@@ -27,3 +27,4 @@ def haversine_distance(lat1, lon1, lat2, lon2):
     c = 2 * asin(sqrt(a)) 
     r = 6371  # Radius of Earth in kilometers
     return c * r
+

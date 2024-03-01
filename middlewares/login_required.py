@@ -1,6 +1,5 @@
 from utils import auth
 
-
 def login_required(func):
     def wrapper(*args, **kwargs):
         user = auth.current_user

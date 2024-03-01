@@ -2,8 +2,7 @@ from collections import OrderedDict
 import json
 from controllers import LocationController
 from models import CommunityChannel, JoiningRequest, RequestStatus
-from utils import db, auth, image_upload, is_within_range
-
+from utils import db, auth, image_upload, fetch_channel_details, is_within_range
 
 class CommunityChannelController:
     @classmethod
@@ -65,20 +64,41 @@ class CommunityChannelController:
             return {"error": str(e)}, 500
     
     @classmethod
-    def get_nearby_channels(self):
+    def discover_channels(self):
         try:
-            community_channels = db.child("community_channels").order_by_child("status").equal_to(True).get().val()
+            channels = db.child("community_channels").order_by_child("status").equal_to(True).get().val()
             user_geohash = db.child("users").child(auth.current_user["localId"]).child("geohash").get().val()
+
+            items = OrderedDict()
+            events = OrderedDict()
             nearby_channels = OrderedDict()
 
-            for channel_id, channel_details in community_channels.items():
-                channel_geohash = channel_details['geohash']
+            for channel_id in channels:
+                channel_geohash = channels[channel_id]['geohash']
                 
                 if is_within_range(user_geohash, channel_geohash):
-                    nearby_channels[channel_id] = channel_details
+                    nearby_channels[channel_id] = channels[channel_id]
 
-            return {"nearby_channels": nearby_channels}, 200
+                    if nearby_channels[channel_id]['members']:
+                        nearby_channels[channel_id]['members'] = len(nearby_channels[channel_id]['members'])
+                    else:
+                        nearby_channels[channel_id]['members'] = 0
 
+                    channel_items = db.child('items').order_by_child('channel_id').equal_to(channel_id).limit_to_first(5).get().val()
+                    channel_events = db.child('events').order_by_child('channel_id').equal_to(channel_id).limit_to_first(5).get().val()
+
+                    if channel_items:
+                        items.update(channel_items)
+                    if channel_events:
+                        events.update(channel_events)
+
+            dashboard_data = {
+                "channels": nearby_channels,
+                "items": items,
+                "events": events,
+            }
+
+            return {"dashboard_data": dashboard_data}, 200
         except Exception as e:
             return {"error": str(e)}, 500
         
@@ -104,28 +124,9 @@ class CommunityChannelController:
     @classmethod
     def get_channel_details(self, channel_id):
         try:
-            channel_details = db.child("community_channels").child(channel_id).get().val()
+            channel_details = fetch_channel_details(channel_id)
 
-            if channel_details:       
-                # check if current user is a member of that channel
-                user_id = auth.current_user["localId"]
-
-                if user_id in channel_details["members"]:
-                    channel_details["is_joined"] = True
-                else:
-                    channel_details["is_joined"] = False
-
-                # Include members count
-                channel_details["members"] = len(channel_details["members"])
-                
-                # Include associated events
-                events = db.child("events").order_by_child("channel_id").equal_to(channel_id).get().val()
-                channel_details["events"] = events
-
-                # Include associated items
-                items = db.child("items").order_by_child("channel_id").equal_to(channel_id).get().val()
-                channel_details["items"] = items
-
+            if channel_details:
                 return {"channel_details": channel_details}, 200
             else:
                 return {"error": "404 Not Found"}, 404
@@ -250,10 +251,19 @@ class CommunityChannelController:
 
         if channel_details:       
             user_id = auth.current_user["localId"]
+
+            user_joined_channels = db.child("users").child(user_id).child("joined_channels").get().val()
+            user_joined_channels.append(channel_id)
+            db.child("users").child(user_id).child("joined_channels").set(user_joined_channels)
+
             updated_members_list = channel_details["members"]
             updated_members_list.append(user_id)
+
             db.child("community_channels").child(channel_id).child("members").set(updated_members_list)
 
-            return {"You are now a member of this community!"}, 200
+            channel_details = fetch_channel_details(channel_id)
 
+            return {"message":"You are now a member of this community!",
+                    "channel_details": channel_details}, 201
+            
         return {"error": "Invalid Channel ID"}, 400
