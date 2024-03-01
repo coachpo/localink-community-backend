@@ -106,18 +106,9 @@ class CommunityChannelController:
         try:
             channel_details = db.child("community_channels").child(channel_id).get().val()
 
-            # Include members' details
-            members = channel_details["members"]
-
-            # Get the details of each member from the database
-            for i in range(len(members)):
-                user_details = db.child("users").child(members[i]).get().val()
-                members[i] = user_details
-
-            # Update the channel details with the members' details
-            channel_details["members"] = members
-
-            if channel_details:
+            if channel_details:                
+                # Include members count
+                channel_details["members"] = len(channel_details["members"])
                 return {"channel": channel_details}, 200
             else:
                 return {"error": "404 Not Found"}, 404
