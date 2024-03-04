@@ -175,3 +175,27 @@ class UserController:
             return {"message": "Profile picture updated successfully"}, 200
         except Exception as e:
             return {"error": str(e)}, 500
+        
+    @classmethod
+    def verify_user_session(self):
+        try:
+            user_session = auth.current_user["localId"]
+
+            if user_session:
+                user_data = db.child("users").child(auth.current_user["localId"]).get().val()
+
+                user_data = {
+                    "uid": auth.current_user["localId"],
+                    "email": user_data["email"],
+                    "first_name": user_data["first_name"],
+                    "last_name": user_data["last_name"],
+                }
+
+                return {
+                    "message": "User is logged in.",
+                    "user_data": user_data    
+                }, 200
+
+            return {"message": "Please login to continue."}, 200
+        except Exception as e:
+            return {"error": str(e)}, 500

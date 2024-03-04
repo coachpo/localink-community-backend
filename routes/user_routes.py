@@ -55,7 +55,7 @@ class UserResource(Resource):
     method_decorators = [login_required]
     
     def get(self):
-        return UserController.get_user()
+        return UserController.verify_user_session()
 
     def put(self):
         return UserController.update_profile_picture(request)
