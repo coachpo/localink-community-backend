@@ -1,8 +1,8 @@
 from collections import OrderedDict
-from flask import make_response, request
+from flask import g, make_response, request
 
 from models import User, UserType
-from utils import auth, db, image_upload, is_within_range
+from utils import auth, db, generate_timestamp, image_upload, is_within_range
 
 class UserController:
     @classmethod
@@ -62,9 +62,13 @@ class UserController:
             email = data["email"]
             password = data["password"]
 
-            auth.sign_in_with_email_and_password(email, password)
+            user = auth.sign_in_with_email_and_password(email, password)
 
-            user_joined_channels = db.child("users").child(auth.current_user["localId"]).child("joined_channels").get().val()
+            uid = user['localId']  # Extract the firebase uid
+            
+            db.child("users").child(uid).child("session").set(generate_timestamp())
+
+            user_joined_channels = db.child("users").child(uid).child("joined_channels").get().val()
 
             if user_joined_channels and len(user_joined_channels) > 0:
                 has_joined_channels = True
@@ -73,7 +77,8 @@ class UserController:
 
             response = make_response({
                 "message": "User Logged In Successfully",
-                "has_joined_channels": has_joined_channels
+                "has_joined_channels": has_joined_channels,
+                "uid": uid
             })
 
             response.status_code = 200
@@ -123,12 +128,14 @@ class UserController:
     def get_dashboard(self):
         try:
             # Dashboard logic here
-            user_id = auth.current_user["localId"]
+            user_id = g.get("uid")
 
             user_joined_channels = db.child('users').child(user_id).child('joined_channels').get().val()
 
             channels = OrderedDict()
-            items = OrderedDict()
+            marketplace_items = OrderedDict()
+            giveaway_items = OrderedDict()
+            lostfound_items = OrderedDict()
             events = OrderedDict()
 
             # Filter joined community channels
@@ -140,7 +147,14 @@ class UserController:
                 channel_events = db.child('events').order_by_child('channel_id').equal_to(channel_id).limit_to_first(5).get().val()
 
                 if channel_items:
-                    items.update(channel_items)
+                    for item_id in channel_items:
+                        if channel_items[item_id]["item_type"] == 1:
+                            marketplace_items[item_id] = channel_items[item_id]
+                        elif channel_items[item_id]["item_type"] == 2:
+                            giveaway_items[item_id] = channel_items[item_id]
+                        else:
+                            lostfound_items[item_id] = channel_items[item_id]
+
                 if channel_events:
                     events.update(channel_events)
 
@@ -148,7 +162,9 @@ class UserController:
             
             dashboard_data = {
                 "channels": channels,
-                "items": items,
+                "marketplace_items": marketplace_items,
+                "giveaway_items": giveaway_items,
+                "lostfound_items": lostfound_items,
                 "events": events,
             }
 
@@ -157,9 +173,26 @@ class UserController:
             return {"error": str(e)}, 500
 
     @classmethod
+    def logout(self):
+        try:
+            uid = g.get('uid', None)
+
+            if uid:
+                db.child("users").child(uid).child('session').remove()
+
+                return {"message": "Logout Successful"}, 200
+            
+            else:
+                return {"error": "Please login to continue"}, 401
+
+        except Exception as e:
+                # Handle other authentication errors
+                return {"error": f"Authentication error: {str(e)}"}, 400
+
+    @classmethod
     def update_profile_picture(self, data):
         try:
-            user_id = auth.current_user["localId"]
+            user_id = g.get("uid")
             profile_picture = data.files.getlist("profile_picture")
 
             # Perform validation checks
@@ -179,13 +212,14 @@ class UserController:
     @classmethod
     def verify_user_session(self):
         try:
-            user_session = auth.current_user["localId"]
+            uid = g.get("uid")
+            user_session = db.child("users").child(uid).child("session").get().val()
 
             if user_session:
-                user_data = db.child("users").child(auth.current_user["localId"]).get().val()
+                user_data = db.child("users").child(uid).get().val()
 
                 user_data = {
-                    "uid": auth.current_user["localId"],
+                    "uid": uid,
                     "email": user_data["email"],
                     "first_name": user_data["first_name"],
                     "last_name": user_data["last_name"],
@@ -196,6 +230,6 @@ class UserController:
                     "user_data": user_data    
                 }, 200
 
-            return {"message": "Please login to continue."}, 200
+            return {"error": "Please login to continue."}, 401
         except Exception as e:
             return {"error": str(e)}, 500

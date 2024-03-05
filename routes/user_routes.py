@@ -31,14 +31,11 @@ class LoginResource(Resource):
 
         return response
 
-class GoogleLoginResource(Resource):
-    def post(self):
+class LogoutResource(Resource):
+    method_decorators = [login_required]
+    def get(self):
         try:
-            data = request.get_json()
-            id_token = data["idToken"]
-
-            # Authenticate user with Google OAuth token using UserController method
-            response, status_code = UserController.login_google(id_token)
+            response, status_code = UserController.logout()
 
             return response, status_code
 

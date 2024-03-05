@@ -1,5 +1,7 @@
 import json
 
+from flask import g
+
 from controllers import LocationController
 from models import Item
 from utils import db, auth, image_upload
@@ -59,7 +61,7 @@ class ItemController:
                 item_type=item_type,
                 title=title,
                 description=description,
-                posted_by=auth.current_user["localId"],
+                posted_by=g.get("uid"),
                 price=price,
                 images=uploaded_images,
                 channel_id=channel_id,

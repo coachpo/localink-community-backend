@@ -1,3 +1,4 @@
+from flask import g
 from models import Location
 import geohash2
 from utils import db, auth, generate_uid
@@ -7,12 +8,9 @@ class LocationController:
     def update_user_location(self, data):
         try:
             # Get the id of current user
-            user_id = auth.current_user["localId"]
+            user_id = g.get("uid")
 
             location = Location(
-                city=data["city"],
-                zip_code=data["zip_code"],
-                country=data["country"],
                 latitude=data["latitude"],
                 longitude=data["longitude"]
             ).model_dump()
@@ -31,7 +29,7 @@ class LocationController:
     def create_location_document(cls, data):
         try:
             # Validate incoming data
-            if not all(key in data for key in ("city", "zip_code", "country", "latitude", "longitude")):
+            if not all(key in data for key in ("latitude", "longitude")):
                 return {"error": "Incomplete location data"}, 400
 
             # Generate location ID
@@ -41,9 +39,6 @@ class LocationController:
             geohash = geohash2.encode(data["latitude"], data["longitude"], precision=6)
 
             location = Location(
-                city=data["city"],
-                zip_code=data["zip_code"],
-                country=data["country"],
                 latitude=data["latitude"],
                 longitude=data["longitude"]
             ).model_dump()

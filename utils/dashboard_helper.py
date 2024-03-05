@@ -1,8 +1,10 @@
+from collections import OrderedDict
+from flask import g
 from utils import db, auth
 
 def fetch_dashboard_data():
     # Assuming you have the user_id of the current logged-in user
-    user_id = auth.current_user["localId"]
+    user_id = g.get("uid")
 
     # Fetch the joined_channels for the current user
     joined_channels = db.child("users").child(user_id).child("joined_channels").get().val()
@@ -57,7 +59,11 @@ def fetch_channel_details(channel_id):
 
         if channel_details:       
             # check if current user is a member of that channel
-            user_id = auth.current_user["localId"]
+            user_id = g.get("uid")
+
+            marketplace_items = OrderedDict()
+            giveaway_items = OrderedDict()
+            lostfound_items = OrderedDict()
 
             if user_id in channel_details["members"]:
                 channel_details["has_joined"] = True
@@ -73,7 +79,18 @@ def fetch_channel_details(channel_id):
 
             # Include associated items
             items = db.child("items").order_by_child("channel_id").equal_to(channel_id).get().val()
-            channel_details["items"] = items
+            
+            for item_id in items:
+                if items[item_id]["item_type"] == 1:
+                    marketplace_items[item_id] = items[item_id]
+                elif items[item_id]["item_type"] == 2:
+                    giveaway_items[item_id] = items[item_id]
+                else:
+                    lostfound_items[item_id] = items[item_id]
+            
+            channel_details["marketplace_items"] = marketplace_items
+            channel_details["giveaway_items"] = giveaway_items
+            channel_details["lostfound_items"] = lostfound_items
 
         else:
             channel_details = None

@@ -1,3 +1,4 @@
+from flask import g
 from controllers import LocationController
 from models import Event
 from utils import db, auth
@@ -44,7 +45,7 @@ class EventController:
                 name=data["name"],
                 description=data["description"],
                 date=data["date"],
-                created_by=auth.current_user["localId"],
+                created_by=g.get("uid"),
                 channel_id=data["channel_id"]
             ).model_dump()
 

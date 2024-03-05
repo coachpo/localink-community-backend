@@ -1,5 +1,7 @@
 from collections import OrderedDict
 import json
+
+from flask import g
 from controllers import LocationController
 from models import CommunityChannel, JoiningRequest, RequestStatus
 from utils import db, auth, image_upload, fetch_channel_details, is_within_range
@@ -13,7 +15,7 @@ class CommunityChannelController:
             description = data.form.get("description")
             picture = data.files.getlist("picture")
             location = data.form.get("location")
-            user_id = auth.current_user["localId"]
+            user_id = g.get("uid")
 
             # Perform validation checks
             if not (title and description and location):
@@ -46,13 +48,13 @@ class CommunityChannelController:
             db.child("community_channels").child(response["location_id"]).set(new_channel)
 
             # Add the channel to the user's joined channels
-            user_joined_channels = db.child("users").child(auth.current_user["localId"]).child("joined_channels").get().val()
+            user_joined_channels = db.child("users").child(g.get("uid")).child("joined_channels").get().val()
 
             if user_joined_channels:
                 user_joined_channels.append(response["location_id"])
-                db.child("users").child(auth.current_user["localId"]).child("joined_channels").set(user_joined_channels)
+                db.child("users").child(g.get("uid")).child("joined_channels").set(user_joined_channels)
             else:
-                db.child("users").child(auth.current_user["localId"]).child("joined_channels").set([response["location_id"]])
+                db.child("users").child(g.get("uid")).child("joined_channels").set([response["location_id"]])
 
             # Return success response
             return {
@@ -67,9 +69,11 @@ class CommunityChannelController:
     def discover_channels(self):
         try:
             channels = db.child("community_channels").order_by_child("status").equal_to(True).get().val()
-            user_geohash = db.child("users").child(auth.current_user["localId"]).child("geohash").get().val()
+            user_geohash = db.child("users").child(g.get("uid")).child("geohash").get().val()
 
-            items = OrderedDict()
+            marketplace_items = OrderedDict()
+            giveaway_items = OrderedDict()
+            lostfound_items = OrderedDict()
             events = OrderedDict()
             nearby_channels = OrderedDict()
 
@@ -88,13 +92,21 @@ class CommunityChannelController:
                     channel_events = db.child('events').order_by_child('channel_id').equal_to(channel_id).limit_to_first(5).get().val()
 
                     if channel_items:
-                        items.update(channel_items)
+                        for item_id in channel_items:
+                            if channel_items[item_id]["item_type"] == 1:
+                                marketplace_items[item_id] = channel_items[item_id]
+                            elif channel_items[item_id]["item_type"] == 2:
+                                giveaway_items[item_id] = channel_items[item_id]
+                            else:
+                                lostfound_items[item_id] = channel_items[item_id]
                     if channel_events:
                         events.update(channel_events)
 
             dashboard_data = {
                 "channels": nearby_channels,
-                "items": items,
+                "marketplace_items": marketplace_items,
+                "giveaway_items": giveaway_items,
+                "lostfound_items": lostfound_items,
                 "events": events,
             }
 
@@ -108,7 +120,7 @@ class CommunityChannelController:
             joined_channels = []
             # Get the user's joined channels' ids
             if 'joined_channels' in auth.current_user:
-                channel_ids = db.child("users").child(auth.current_user["localId"]).child("joined_channels").get().val()
+                channel_ids = db.child("users").child(g.get("uid")).child("joined_channels").get().val()
 
                 # Loop through the channel_ids and get the channel details
                 for channel_id in channel_ids:
@@ -137,7 +149,7 @@ class CommunityChannelController:
     def request_to_join_channel(self, channel_id):
         try:
             # Check if the user is already a member of the channel
-            user_joined_channels = db.child("users").child(auth.current_user["localId"]).child("joined_channels").get().val()
+            user_joined_channels = db.child("users").child(g.get("uid")).child("joined_channels").get().val()
 
             if user_joined_channels and channel_id in user_joined_channels:
                 return {"error": "You are already a member of this channel"}, 400
@@ -145,7 +157,7 @@ class CommunityChannelController:
             # Check if the user has already sent a request to join the channel            
             else:
                 # Create composite key to check if the user has already sent a request to join the channel
-                user_id = auth.current_user["localId"]
+                user_id = g.get("uid")
                 channel_user_id = f"{channel_id}:{user_id}"
 
                 joining_request = db.child("joining_requests").child(channel_user_id).get().val()
@@ -156,7 +168,7 @@ class CommunityChannelController:
                 else:
                     # Create a new JoiningRequest document
                     joining_request = JoiningRequest(
-                        user_id = auth.current_user["localId"],
+                        user_id = g.get("uid"),
                         channel_id = channel_id
                     ).model_dump()
 
@@ -180,7 +192,7 @@ class CommunityChannelController:
 
             # If the channel exists            
             if channel_details:
-                if channel_details["created_by"] == auth.current_user["localId"]:
+                if channel_details["created_by"] == g.get("uid"):
                     # Get all the joining requests for the channel
                     joining_requests = db.child("joining_requests").order_by_child('channel_id').equal_to(channel_id).get().val()
                     
@@ -207,7 +219,7 @@ class CommunityChannelController:
                 channel_details = db.child("community_channels").child(channel_id).get().val()
 
                 # If the current user has created the channel
-                if channel_details["created_by"] == auth.current_user["localId"]:
+                if channel_details["created_by"] == g.get("uid"):
                     # If the request is already approved
                     if joining_request["request_status"] == RequestStatus.ACCEPTED:
                         return {"error": "Request has already been approved"}, 400
@@ -242,7 +254,7 @@ class CommunityChannelController:
     @classmethod
     def join_channel(self, channel_id):
         # Check if the user is already a member of the channel
-        user_joined_channels = db.child("users").child(auth.current_user["localId"]).child("joined_channels").get().val()
+        user_joined_channels = db.child("users").child(g.get("uid")).child("joined_channels").get().val()
 
         if user_joined_channels and channel_id in user_joined_channels:
             return {"error": "You are already a member of this channel"}, 400
@@ -250,7 +262,7 @@ class CommunityChannelController:
         channel_details = db.child("community_channels").child(channel_id).get().val()
 
         if channel_details:       
-            user_id = auth.current_user["localId"]
+            user_id = g.get("uid")
 
             user_joined_channels = db.child("users").child(user_id).child("joined_channels").get().val()
             user_joined_channels.append(channel_id)
