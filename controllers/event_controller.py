@@ -7,11 +7,17 @@ from utils import db, auth
 # template codes
 class EventController:
     @classmethod
-    def get_events(cls, date):
+    def get_events(cls):
         try:
             # Get all events filter by date,
             # plz notice that the date means events are all in the day no matter the time
-            events = db.child("events").order_by_child("date").equal_to(date).get().val()
+            events = db.child("events").order_by_child("date").get().val()
+
+            if events:
+                for event_id in events:
+                    location = LocationController.get_location_details(event_id)
+                    events[event_id]["location"] = location
+
             return {"events": events}, 200
         except Exception as e:
             return {"error": str(e)}, 500
@@ -24,6 +30,7 @@ class EventController:
                 # Retrieve the location details of the item, and add it to the item object
                 location = LocationController.get_location_details(event_id)
                 event["location"] = location
+                print(event["location"])
 
                 return {"event": event}, 200
             else:

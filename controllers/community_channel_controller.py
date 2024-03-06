@@ -265,6 +265,10 @@ class CommunityChannelController:
             user_id = g.get("uid")
 
             user_joined_channels = db.child("users").child(user_id).child("joined_channels").get().val()
+            
+            if not user_joined_channels:
+                user_joined_channels = []
+
             user_joined_channels.append(channel_id)
             db.child("users").child(user_id).child("joined_channels").set(user_joined_channels)
 
