@@ -4,7 +4,7 @@ from flask import g
 
 from controllers import LocationController
 from models import Item
-from utils import db, auth, image_upload
+from utils import db, auth, generate_uid, image_upload
 
 
 class ItemController:
@@ -15,8 +15,6 @@ class ItemController:
             
             for item_id in items:
                 items[item_id]["item_id"] = item_id
-                location = LocationController.get_location_details(item_id)
-                items[item_id]["location"] = location["address"]
 
             return {"items": items}, 200
         except Exception as e:
@@ -29,8 +27,6 @@ class ItemController:
 
             if item:
                 # Retrieve the location details of the item, and add it to the item object
-                location = LocationController.get_location_details(item_id)
-                item["location"] = location["address"]
                 item["item_id"] = item_id
 
                 return {"item": item}, 200
@@ -46,40 +42,35 @@ class ItemController:
             title = data.form.get("title")
             item_type = data.form.get("item_type")
             description = data.form.get("description")
-            location = data.form.get("location")
             price = data.form.get("price")
             images = data.files.getlist("images")
             channel_id = data.form.get("channel_id")
 
             # Perform validation checks
-            if not (title and item_type and description and location and images and channel_id):
+            if not (title and item_type and description and images and channel_id):
                 return {"error": "Missing required fields"}, 400
 
             uploaded_images = image_upload(images)
-
-            # Create Location Document First
-            response, error = LocationController.create_location_document(location)
-
-            if error != 201:
-                return {"error": str(e)}, 500
-
+            posted_by = g.get("uid")
+            
             # Create a new Item
             new_item = Item(
                 item_type=item_type,
                 title=title,
                 description=description,
-                posted_by=g.get("uid"),
+                posted_by=posted_by,
                 price=price,
                 images=uploaded_images,
                 channel_id=channel_id,
             ).model_dump()
 
             # Push the new item to the Firebase Realtime Database
-            db.child("items").child(response["location_id"]).set(new_item)
+            item_id = generate_uid()
+            db.child("items").child(item_id).set(new_item)
             # Return success response
             return {
                 "message": "Item posted successfully",
-                "item": response["location_id"],
+                "item": item_id,
             }, 201
 
         except Exception as e:

@@ -7,4 +7,4 @@ class Location(BaseModel):
     country: str = "Finland"
     latitude: float = 37.7749
     longitude: float = -122.4194
-    address: str
+    address: str = "TYS"

@@ -1,7 +1,7 @@
 from flask import g
 from models import Location
 import geohash2
-from utils import db, auth, generate_uid
+from utils import db, generate_uid
 
 class LocationController:
     @classmethod
@@ -11,7 +11,8 @@ class LocationController:
             user_id = g.get("uid")
 
             location = Location(
-                address=data["address"]
+                latitude=data["latitude"],
+                longitude=data["longitude"]
             ).model_dump()
 
             # Update or set the location data in the Firebase Realtime Database
