@@ -27,17 +27,8 @@ class CommunityChannelResource(Resource):
 class CommunityChannelsResource(Resource):
     method_decorators = [login_required]
 
-    parser = reqparse.RequestParser()
-    parser.add_argument('is_member', type=bool, required=False, choices=[True, False], help='is_member is required. Use True for user channels, False for all channels')
-
     def get(self):
-        args = CommunityChannelsResource.parser.parse_args()
-        is_member = args.get('is_member')
-
-        if is_member:
-            return CommunityChannelController.get_joined_channels()
-        else:
-            return CommunityChannelController.discover_channels()
+        return CommunityChannelController.discover_channels()
         
     def post(self):
         response, status_code = CommunityChannelController.create_channel(request)

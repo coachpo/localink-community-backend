@@ -22,7 +22,7 @@ class CommunityChannelController:
                 return {"error": "Missing required fields"}, 400
             
             # Create location document
-            response, error = LocationController.create_location_document(json.loads(location))
+            response, error = LocationController.create_location_document(location)
 
 
             # If profile picture is attached, upload it to the storage bucket
@@ -82,6 +82,7 @@ class CommunityChannelController:
                 
                 if is_within_range(user_geohash, channel_geohash):
                     nearby_channels[channel_id] = channels[channel_id]
+                    nearby_channels[channel_id]["channel_id"] = channel_id
 
                     if nearby_channels[channel_id]['members']:
                         nearby_channels[channel_id]['members'] = len(nearby_channels[channel_id]['members'])
@@ -93,14 +94,18 @@ class CommunityChannelController:
 
                     if channel_items:
                         for item_id in channel_items:
+                            channel_items[item_id]["item_id"] = item_id
                             if channel_items[item_id]["item_type"] == 1:
                                 marketplace_items[item_id] = channel_items[item_id]
                             elif channel_items[item_id]["item_type"] == 2:
                                 giveaway_items[item_id] = channel_items[item_id]
                             else:
                                 lostfound_items[item_id] = channel_items[item_id]
+
                     if channel_events:
-                        events.update(channel_events)
+                        for event_id in channel_events:
+                            channel_events[event_id]["event_id"] = event_id
+                            events[event_id] = channel_events[event_id]
 
             dashboard_data = {
                 "channels": nearby_channels,

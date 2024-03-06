@@ -9,8 +9,9 @@ class LocationResource(Resource):
 
     def put(self):
         parser = reqparse.RequestParser()
-        parser.add_argument("latitude", type=float, required=True, help="Latitude is required")
-        parser.add_argument("longitude", type=float, required=True, help="Longitude is required")
+        parser.add_argument("address", type=str, required=True, help="Address is required")
+        parser.add_argument("latitude", type=float, required=False, help="Latitude is optional")
+        parser.add_argument("longitude", type=float, required=False, help="Longitude is optional")
         parser.add_argument("zip_code", type=str, required=False, help="ZIP Code is optional")
         parser.add_argument("city", type=str, required=False, help="City  is optional")
         parser.add_argument("country", type=str, required=False, help="Country  is optional")

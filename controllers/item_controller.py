@@ -9,9 +9,15 @@ from utils import db, auth, image_upload
 
 class ItemController:
     @classmethod
-    def get_items(self, item_type):
+    def get_items(self):
         try:
-            items = db.child("items").order_by_child("item_type").equal_to(item_type).get().val()
+            items = db.child("items").order_by_child("item_type").get().val()
+            
+            for item_id in items:
+                items[item_id]["item_id"] = item_id
+                location = LocationController.get_location_details(item_id)
+                items[item_id]["location"] = location["address"]
+
             return {"items": items}, 200
         except Exception as e:
             return {"error": str(e)}, 500
@@ -24,7 +30,8 @@ class ItemController:
             if item:
                 # Retrieve the location details of the item, and add it to the item object
                 location = LocationController.get_location_details(item_id)
-                item["location"] = location
+                item["location"] = location["address"]
+                item["item_id"] = item_id
 
                 return {"item": item}, 200
             else:
@@ -51,7 +58,7 @@ class ItemController:
             uploaded_images = image_upload(images)
 
             # Create Location Document First
-            response, error = LocationController.create_location_document(json.loads(location))
+            response, error = LocationController.create_location_document(location)
 
             if error != 201:
                 return {"error": str(e)}, 500

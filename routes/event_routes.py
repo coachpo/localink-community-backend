@@ -22,7 +22,7 @@ class EventsResource(Resource):
         parser.add_argument("name", type=str, required=True, help="Name is required")
         parser.add_argument("description", type=str, required=True, help="Description is required")
         parser.add_argument("date", type=str, required=True, help="Date is required")
-        parser.add_argument("location", type=dict, required=True, help="Location is required")
+        parser.add_argument("location", type=str, required=True, help="Location is required")
         parser.add_argument("channel_id", type=str, required=True, help="Channel ID is required")
 
         args = parser.parse_args()

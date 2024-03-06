@@ -11,14 +11,13 @@ class LocationController:
             user_id = g.get("uid")
 
             location = Location(
-                latitude=data["latitude"],
-                longitude=data["longitude"]
+                address=data["address"]
             ).model_dump()
 
             # Update or set the location data in the Firebase Realtime Database
             db.child("locations").child(user_id).set(location)
             
-            geohash = geohash2.encode(data["latitude"], data["longitude"], precision=6)
+            geohash = geohash2.encode(location["latitude"], location["latitude"], precision=6)
             db.child("users").child(user_id).child("geohash").set(geohash)
 
             return {"message": "User location updated successfully"}, 200
@@ -29,19 +28,19 @@ class LocationController:
     def create_location_document(cls, data):
         try:
             # Validate incoming data
-            if not all(key in data for key in ("latitude", "longitude")):
-                return {"error": "Incomplete location data"}, 400
+            if not data:
+                return {"error": "Kindly provide location"}, 400
 
             # Generate location ID
             location_id = generate_uid()
 
-            # Generate geohash
-            geohash = geohash2.encode(data["latitude"], data["longitude"], precision=6)
-
             location = Location(
-                latitude=data["latitude"],
-                longitude=data["longitude"]
+                address=data
             ).model_dump()
+
+            # Generate geohash
+            geohash = geohash2.encode(location["latitude"], location["longitude"], precision=6)
+
 
             db.child("locations").child(location_id).set(location)
             return {"location_id": location_id, "geohash": geohash}, 201

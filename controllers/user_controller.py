@@ -148,6 +148,7 @@ class UserController:
 
                 if channel_items:
                     for item_id in channel_items:
+                        channel_items[item_id]["item_id"] = item_id
                         if channel_items[item_id]["item_type"] == 1:
                             marketplace_items[item_id] = channel_items[item_id]
                         elif channel_items[item_id]["item_type"] == 2:
@@ -156,8 +157,11 @@ class UserController:
                             lostfound_items[item_id] = channel_items[item_id]
 
                 if channel_events:
-                    events.update(channel_events)
+                    for event_id in channel_events:
+                        channel_events[event_id]["event_id"] = event_id
+                        events[event_id] = channel_events[event_id]
 
+                channel_details["channel_id"] = channel_id
                 channels[channel_id] = channel_details
             
             dashboard_data = {

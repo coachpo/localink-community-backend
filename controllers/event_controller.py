@@ -16,7 +16,8 @@ class EventController:
             if events:
                 for event_id in events:
                     location = LocationController.get_location_details(event_id)
-                    events[event_id]["location"] = location
+                    events[event_id]["event_id"] = event_id
+                    events[event_id]["location"] = location["address"]
 
             return {"events": events}, 200
         except Exception as e:
@@ -29,8 +30,8 @@ class EventController:
             if event:
                 # Retrieve the location details of the item, and add it to the item object
                 location = LocationController.get_location_details(event_id)
-                event["location"] = location
-                print(event["location"])
+                event["location"] = location["address"]
+                event["event_id"] = event_id
 
                 return {"event": event}, 200
             else:
