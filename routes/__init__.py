@@ -40,7 +40,7 @@ api.add_resource(CommunityChatResource, '/chats/community/<community_id>')
 # load latest 20 messages by default
 api.add_resource(CommunityChatMessageResource, '/chats/community/<community_id>/messages')
 # User private chat list
-# User private chat create and dismiss
+# User private chat get all chats, create and dismiss
 api.add_resource(PrivateChatsResource, '/chats/private')
 # User private chat messages, send and receive
 # load latest 20 messages by default

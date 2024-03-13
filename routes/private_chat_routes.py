@@ -1,5 +1,6 @@
 from flask_restful import Resource, reqparse
 
+import utils
 from controllers import PrivateChatController
 from middlewares import login_required
 
@@ -35,7 +36,7 @@ class PrivateChatMessageResource(Resource):
         # get messages history in a chat room
         parser = reqparse.RequestParser()
         parser.add_argument("from_at", type=int, help="From_at is required", location="args", required=False,
-                            default=None)
+                            default=utils.generate_timestamp())
         parser.add_argument("limit", type=int, help="Limit is required", location="args", required=False, default=20)
         args = parser.parse_args()
 
@@ -44,6 +45,6 @@ class PrivateChatMessageResource(Resource):
     def post(self, chat_id):
         # send a message to a chat room
         parser = reqparse.RequestParser()
-        parser.add_argument("text", type=str, required=True, help="Text is required")
+        parser.add_argument("content", type=str, required=True, help="Text is required")
 
         return PrivateChatController.post_message(chat_id, parser.parse_args())
