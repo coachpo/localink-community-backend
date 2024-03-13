@@ -1,8 +1,7 @@
 from pydantic import BaseModel
 
 
-class UserChat(BaseModel):
+class UserPrivateChat(BaseModel):
     chat_id: str
-    joined_at: int
-    status: str
-    owner: bool = False
+    create_at: int
+    participants: list

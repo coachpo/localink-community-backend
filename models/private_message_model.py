@@ -3,8 +3,7 @@ from pydantic import BaseModel
 from utils import generate_timestamp
 
 
-class ChatMessage(BaseModel):
-    message_id: str
+class PrivateChatMessage(BaseModel):
     chat_id: str
     sender_id: str
     text: str

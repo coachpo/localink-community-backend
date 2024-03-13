@@ -1,13 +1,15 @@
 from flask_restful import Api
 
 from .ad_routes import AdResource, AdsResource
-from .user_routes import LogoutResource, SignUpResource, LoginResource, DashboardResource, UserResource
-from .chat_routes import ChatResource, ChatsResource, ChatMessageResource
-from .community_channel_routes import CommunityChannelResource, CommunityChannelsResource, JoiningRequestResource, JoiningRequestsResource
+from .community_channel_routes import CommunityChannelResource, CommunityChannelsResource, JoiningRequestResource, \
+    JoiningRequestsResource
+from .community_chat_routes import CommunityChatResource, CommunityChatMessageResource
 from .event_routes import EventResource, EventsResource
 from .item_routes import ItemResource, ItemsResource
 from .location_routes import LocationResource
 from .notification_routes import NotificationResource, NotificationsResource
+from .private_chat_routes import PrivateChatsResource, PrivateChatMessageResource
+from .user_routes import LogoutResource, SignUpResource, LoginResource, DashboardResource, UserResource
 
 api = Api()
 
@@ -30,11 +32,19 @@ api.add_resource(NotificationsResource, '/notifications')
 # api.add_resource(NotificationResource, '/notifications/<notification_id>')
 api.add_resource(AdsResource, '/ads')
 api.add_resource(AdResource, '/ads/<ad_id>')
-# Chatroom
-api.add_resource(ChatsResource, '/chat')
-api.add_resource(ChatResource, '/chat/<chat_id>')
+
+# community chat
+# join the community chat
+api.add_resource(CommunityChatResource, '/chats/community/<community_id>')
+# send and receive community chat messages
 # load latest 20 messages by default
-api.add_resource(ChatMessageResource, '/chat/<chat_id>/messages')
+api.add_resource(CommunityChatMessageResource, '/chats/community/<community_id>/messages')
+# User private chat list
+# User private chat create and dismiss
+api.add_resource(PrivateChatsResource, '/chats/private')
+# User private chat messages, send and receive
+# load latest 20 messages by default
+api.add_resource(PrivateChatMessageResource, '/chats/private/<chat_id>/messages')
 
 
 def initialize_routes(app, url_prefix=None):
