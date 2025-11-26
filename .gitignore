@@ -13,3 +13,4 @@ __pycache__/
 Thumbs.db
 .idea/
 .vscode/
+config/serviceAccountKey.json
